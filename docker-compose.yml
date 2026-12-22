@@ -1,0 +1,21 @@
+name: feed-stand
+services:
+  redis: { image: "redis:8-alpine", command: ["redis-server", "--save", "", "--appendonly", "no"] }
+  comments: { build: ./comments }
+  api:
+    build: ./api
+    environment: { EDGE_URL: "http://nginx", REFRESH_KEY: stand-only-key, PUBLIC_HOST: localhost }
+    depends_on: [redis, comments]
+  web: { build: ./web, depends_on: [api] }
+  nginx:
+    image: nginx:alpine
+    ports: ["127.0.0.1:8088:80"]
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/unavailable.html:/usr/share/nginx/html/unavailable.html:ro
+    depends_on: [web, api]
+  load:
+    build: ./api
+    profiles: [load]
+    volumes: ["./load:/load:ro"]
+    entrypoint: ["python"]
