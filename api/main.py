@@ -13,6 +13,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from redis.asyncio import Redis
 from redis.exceptions import RedisError
 
+import stand
 from comments import Comments, CommentsBlock
 
 POSTS = 5000
@@ -181,6 +182,7 @@ async def demo_login(next: str = "/"):
 
 
 app.include_router(router)
+app.include_router(stand.router, dependencies=[Depends(same_origin)])
 
 
 @app.get("/stats")

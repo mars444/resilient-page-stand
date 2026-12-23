@@ -1,6 +1,7 @@
 """Проверяет обещания из решения на живом стенде: docker compose run --rm load /load/check.py"""
 
 import asyncio
+import re
 import sys
 import time
 
@@ -81,6 +82,16 @@ async def main() -> None:
         check("запрос с чужого сайта отклонён", r.status_code == 403, r.status_code)
         r = await c.get("/api/v1/demo-login?next=//evil.example")
         check("вход не перенаправляет на чужой сайт", r.headers["location"] == "/", r.headers["location"])
+
+        home = await c.get("/")
+        js = re.search(r"/_next/static/[^\"\\]+\.js", home.text)
+        check("главная открывается", home.status_code == 200 and js is not None, home.status_code)
+        t = time.perf_counter()
+        r = await c.get(js[0], headers={"Cookie": "slow_js=1"}, timeout=10)
+        took = time.perf_counter() - t
+        check("переключатель задерживает JS на 5 секунд", r.status_code == 200 and took >= 5, (r.status_code, took))
+        r = await c.post("/api/v1/stand/comments/stuck", headers={"Origin": "https://evil.example"})
+        check("чужой сайт не переключит стенд", r.status_code == 403, r.status_code)
     print("\nВсе проверки прошли" if not failed else f"\nНе прошло: {failed}")
 
 

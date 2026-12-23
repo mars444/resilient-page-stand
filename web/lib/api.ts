@@ -26,3 +26,6 @@ export type CommentsBlock = {
   items: { id: number; author: string; text: string }[]
 }
 export const UNAVAILABLE: CommentsBlock = { status: 'unavailable', items: [] }
+
+/** Посты стенда пронумерованы, номер спрятан в конце UUID */
+export const postUrl = (n: number) => `/p/00000000-0000-0000-0000-${n.toString(16).padStart(12, '0')}`

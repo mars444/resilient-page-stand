@@ -1,2 +1,19 @@
-body { max-width: 640px; margin: 0 auto; padding: 24px 16px; font: 17px/1.5 system-ui, sans-serif; }
+* { box-sizing: border-box; }
+body { max-width: 680px; margin: 0 auto; padding: 0 16px 48px; font: 17px/1.5 system-ui, sans-serif; color: #1c2430; }
+a { color: #0b57d0; }
+h1 { font-size: 28px; line-height: 1.2; margin: 28px 0 12px; }
+h2 { font-size: 20px; margin: 0 0 10px; }
+section { margin-top: 20px; padding: 18px 20px; border: 1px solid #dbe1e8; border-radius: 12px; }
+section p { margin: 12px 0; }
+form { margin: 0; }
+button { min-height: 40px; padding: 0 16px; border: 1px solid #b9c3cf; border-radius: 8px; background: #fff; color: inherit; font: inherit; font-size: 15px; cursor: pointer; }
+button:hover { background: #f1f4f8; }
+button.active, [data-state='on'] button { border-color: #0b57d0; background: #0b57d0; color: #fff; }
+main > h2 { margin-top: 28px; }
+.bar { position: sticky; top: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 -16px; padding: 10px 16px; background: #f1f4f8; font-size: 14px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.list { margin: 0; padding: 0; list-style: none; }
+.list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 6px 0; border-top: 1px solid #edf0f4; }
+.list li:first-child { border-top: 0; }
+.warn { padding: 10px 14px; border-radius: 8px; background: #fff4d6; }
 [data-follow][data-state='on'] .off, [data-follow][data-state='off'] .on { display: none; }

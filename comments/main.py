@@ -9,7 +9,7 @@ from fastapi import FastAPI
 app = FastAPI()
 
 # (медиана, p95) времени ответа в секундах. Распределение логнормальное, как у живых сервисов
-MODES = {"normal": (0.08, 0.16), "slow": (1.0, 3.0)}
+MODES = {"normal": (0.08, 0.16), "slow": (1.0, 3.0), "stuck": (10.0, 10.1)}
 state = {"mode": "normal", "requests": 0}
 
 
