@@ -9,7 +9,7 @@ from typing import Literal
 from uuid import UUID
 
 import httpx
-from pydantic import BaseModel
+from pydantic import BaseModel, TypeAdapter
 from redis.asyncio import Redis
 from redis.exceptions import RedisError
 
@@ -19,6 +19,7 @@ FRESH_SECONDS = 15
 KEEP_SECONDS = 24 * 60 * 60
 REFRESH_SECONDS = 4  # пользователь этого не ждёт, поэтому срок может быть длинным
 REFRESH_LIMIT = 5  # больше стольких фоновых запросов больному сервису не добавляем
+ITEMS = TypeAdapter(list[dict])
 
 
 class CommentsBlock(BaseModel):
@@ -46,19 +47,18 @@ class Comments:
         if self.breaker.allows():
             try:
                 async with asyncio.timeout(budget):  # общий срок: у httpx его нет
-                    r = await self.http.get(f"/posts/{post_id}/comments", params={"limit": 20})
-                    r.raise_for_status()
+                    fresh = await self._fetch(post_id)
                 self.breaker.success()
-                await self._save(post_id, r.json())
-                return CommentsBlock(status="fresh", items=r.json())
+                await self._save(post_id, fresh)
+                return CommentsBlock(status="fresh", items=fresh)
             except httpx.HTTPStatusError as e:
                 code = e.response.status_code
                 if code == 429 or code >= 500:
                     self.breaker.failure()
                 else:
                     self.breaker.success()  # 404 и подобные: сервис жив и отвечает
-            except (TimeoutError, httpx.HTTPError):
-                self.breaker.failure()  # не успел или оборвалось соединение
+            except (TimeoutError, httpx.HTTPError, ValueError):
+                self.breaker.failure()  # не успел, оборвалось соединение или пришёл не список комментариев
             except asyncio.CancelledError:
                 # Отменил внешний срок. Без этой ветки пробный запрос остался бы «в пути» навсегда
                 self.breaker.failure()
@@ -69,6 +69,11 @@ class Comments:
             return CommentsBlock(status="stale", items=items)
         return CommentsBlock(status="unavailable")
 
+    async def _fetch(self, post_id: UUID, **options) -> list[dict]:
+        r = await self.http.get(f"/posts/{post_id}/comments", params={"limit": 20}, **options)
+        r.raise_for_status()
+        return ITEMS.validate_json(r.content)  # проверяем до записи: испорченная копия жила бы сутки
+
     def _refresh_later(self, post_id: UUID) -> None:
         """Дочитать комментарии в фоне. Без этого копия не обновится, пока сервис медленный."""
         if post_id in self.refreshing or len(self.refreshing) >= REFRESH_LIMIT:
@@ -78,11 +83,10 @@ class Comments:
         task.add_done_callback(lambda _: self.refreshing.pop(post_id, None))
 
     async def _refresh(self, post_id: UUID) -> None:
-        with suppress(TimeoutError, httpx.HTTPError):
+        with suppress(TimeoutError, httpx.HTTPError, ValueError):
             async with asyncio.timeout(REFRESH_SECONDS):
-                r = await self.http.get(f"/posts/{post_id}/comments", params={"limit": 20}, timeout=REFRESH_SECONDS)
-                r.raise_for_status()
-            await self._save(post_id, r.json())
+                items = await self._fetch(post_id, timeout=REFRESH_SECONDS)
+            await self._save(post_id, items)
 
     async def _saved(self, post_id: UUID) -> tuple[float, list | None]:
         try:

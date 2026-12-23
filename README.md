@@ -25,6 +25,12 @@ docker compose up -d --build
 docker compose run --rm load /load/check.py
 ```
 
+Тесты предохранителя и загрузки комментариев: сервис молчит, падает, отвечает ерундой.
+
+```bash
+docker compose run --rm --entrypoint sh load -c "pip install -q pytest && python -m pytest -q"
+```
+
 Нагрузка: с защитой и без неё, около 70 секунд.
 
 ```bash
@@ -56,7 +62,7 @@ sh load/failover.sh
 | Файл | Что внутри |
 |---|---|
 | `nginx/default.conf` | Кэш страниц, устаревшие копии при сбое, сроки, сброс |
-| `api/comments.py` | Общий срок, запасная копия, предохранитель, фоновое обновление |
+| `api/comments.py` | Общий срок, запасная копия, предохранитель, фоновое обновление. Тесты в `test_comments.py` |
 | `api/breaker.py` | Предохранитель, тесты рядом в `test_breaker.py` |
 | `web/lib/api.ts` | Бюджет рендера и передача остатка времени |
 | `web/lib/head-scripts.ts` | Класс устройства и кнопка, которая работает до гидрации |
